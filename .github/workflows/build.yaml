@@ -1,0 +1,45 @@
+name: Test and Conditionally Publish
+
+on:
+  push:
+    branches:
+      - main
+  release:
+    types: [published]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v4
+    - name: Setup Environment
+      uses: astral-sh/setup-uv@v8.1.0
+      with:
+        activate-environment: 'true'
+    - name: Install dependencies
+      run: uv sync
+    - name: Run tests
+      run: uv run pytest tests/ -v
+
+  publish:
+    needs: test
+
+    permissions:
+      contents: read
+      id-token: write
+
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v4
+    - name: Setup Environment
+      uses: astral-sh/setup-uv@v8.1.0
+      with:
+        activate-environment: 'true'
+    - name: Build package
+      run: uv build
+    - name: Publish package
+      uses: pypa/gh-action-pypi-publish@release/v1
+      with:
+        repository-url: ${{ github.event_name == 'push' && 'https://test.pypi.org/legacy/' || 'https://upload.pypi.org/legacy/' }}
